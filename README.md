@@ -1,209 +1,173 @@
+# WorkBuddy 任务管理
+
 <p align="center">
   <img src="skills/workbuddy-task-manager/assets/banner-1280-pil.png"
-       width="100%" alt="WorkBuddy Task Manager — local task and group management for AI agents">
+       width="100%" alt="WorkBuddy Task Manager，本地任务整理与分组迁移">
 </p>
 
-<p align="center">给 AI Agent 用的 WorkBuddy 本地任务管理技能</p>
+一条任务开始时叫「请合并文档和记录」，做完后留下的是一份产品手册和经过核对的发布清单。这个技能可以把历史正文导出，交给 Agent 按最后的结果拟标题。你先看改名计划，确认任务 ID 和新标题，再让它写回 WorkBuddy。它也可以把任务移入另一个分组，一并处理任务文件、相关记忆和产出。
 
-<p align="center">
-  <a href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases"><img src="https://img.shields.io/github/v/release/HuaHua-Technophile/workbuddy-task-manager?label=release&color=2ea44f" alt="Release"></a>
-  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/python-3.9%2B-blue" alt="Python"></a>
-  <a href="#"><img src="https://img.shields.io/badge/platform-Windows-lightgrey" alt="Platform"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License"></a>
-</p>
+**Windows · Python 3.9+ · MIT**
 
-<p align="center"><sub>repo / slug: <code>workbuddy-task-manager</code></sub></p>
+[✍️ 改一条任务](#先改一条标题) · [🗂️ 换分组](#迁移任务) · [↩️ 找回修改前的状态](#备份和回滚)
 
-<p align="center">
-  <a href="#安装">安装</a> ·
-  <a href="#快速开始">快速开始</a> ·
-  <a href="#命令总览">命令</a> ·
-  <a href="#安全设计">安全</a> ·
-  <a href="#文档">文档</a>
-</p>
+[项目网站](https://huahua-technophile.github.io/workbuddy-task-manager/) · [⬇️ v1.5.0](https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.5.0) · [SkillHub](https://skillhub.cn/skills/user_3c4d2464/workbuddy-task-manager) · [源码更新记录](skills/workbuddy-task-manager/CHANGELOG.md)
 
-一个给 AI Agent 用的技能：管理本机 **WorkBuddy** 的任务与分组——10 项体检、筛选、按完整任务历史两步式重命名、跨分组迁移（连同记忆和产出）、整库备份与回滚。
+**用一个虚构任务查看前后变化。** 下面的隔离样例把「请合并文档和记录」整理成带项目和交付结果的标题。跑过预览后，JSON 的 `applied` 仍为 `false`。如果走到写回那一步，再从任务文件、数据库和侧栏记录核对同一个任务。
 
-> A portable agent skill for managing local **WorkBuddy** tasks: doctor, list/filter, two-step rename from full transcripts, move between groups with memory and outputs, backup & rollback.
+## 先决定要做哪件事
 
----
-
-## 为什么需要它
-
-WorkBuddy 侧栏标题通常只取任务开头，长任务真正的落点往往在中后段：
-
-| 处理前 | 处理后 |
-|---|---|
-| `在本机把工具包里的旧镜像换成新镜像` | `[系统] 更新 Win11 精简镜像并校验启动项` |
-| `请根据今天的记录整理一下` | `[系统] 归档 11 月巡检记录并整理三份报告` |
-
-rename 只改标题还不够。把一条任务从 A 分组移到 B 分组时，WorkBuddy 的正文路径由 `cwd` 推导，数据库、JSONL、同名子目录、侧栏快照、记忆段落和产出文件都要一起处理，否则应用重启后可能读不到、记忆丢失或链接失效。
-
-这个技能把「读完整历史 → 生成准确标题 → 安全写回」和「改归属 + 搬全套文件」变成可重复、可回滚的流程，并默认先干跑、按对象备份。
-
-## 工作流
-
-```mermaid
-flowchart LR
-    A["WorkBuddy 本地数据"] --> B["doctor 体检"]
-    B --> C["rename --export"]
-    C --> D["Agent 生成 titles.json"]
-    D --> E["rename --import --apply"]
-    A --> F["move"]
-    F --> G["任务文件 + 记忆 + 产出"]
-```
-
-## 亮点
-
-- **两步式重命名**：`rename --export` 导出完整历史，Agent 生成 `titles.json`，`rename --import` 写回；默认只打印计划，`--apply` 才落盘。
-- **自动分片**：按字数做 LPT 均衡分片，大批量任务可以交给多个子智能体并行处理。
-- **真迁移**：`move` 默认搬任务 JSONL、同名子目录、该任务写入的记忆段落与产出；旧路径留硬链接，历史链接不断。
-- **10 项体检**：数据库、WAL、表结构、进程、任务文件、项目目录一致性、空目录、侧栏快照、标题一致性、备份。
-- **安全兜底**：每条任务独立事务；失败只回滚该条；目标文件重名先备份；搬空的源目录自动清理。
-- **可演练**：`--workbuddy-home` 指向数据库副本，和真库互不影响；写库前可以先跑一遍完整流程。
+| 你要做的事 | 入口 |
+| --- | --- |
+| 找任务或确认分组 | [任务和分组](#检查任务和分组) |
+| 按实际交付结果改名 | [改一条标题](#先改一条标题) |
+| 移动任务及文件 | [迁移任务](#迁移任务) |
+| 备份数据库或恢复迁移 | [备份和回滚](#备份和回滚) |
 
 ## 安装
 
-技能是纯目录 + Python 标准库脚本，不需要 `pip install`。
+技能由一个目录和 Python 标准库脚本组成，无需下载 Python 依赖。管理本机任务需要已产生任务的 Windows 版 WorkBuddy，以及对应数据目录的权限。
 
-```bash
+- **下载发行包**。前往 [GitHub Releases](https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.5.0)。`-dir` 包解压后有一个技能子目录，`-root` 包解压后直接得到 `SKILL.md` 等文件。WorkBuddy 和 Qoder 的平台上传用 `-dir` 包。手动安装时，最终应能在宿主技能目录下找到 `workbuddy-task-manager/SKILL.md`。具体安装路径见[安装参考](skills/workbuddy-task-manager/references/install.md)。
+- **从源码安装**。克隆仓库后，在根目录运行 `python install.py`，默认放在 `~/.workbuddy/skills` 下。可以用 `--to` 指定宿主技能根目录，或用 `--targets all` 同时复制到 WorkBuddy、Qoder 和 `.agents` 的技能目录。技能的宿主与它整理的数据是两回事，目标仍是 WorkBuddy 数据。
+
+~~~powershell
 git clone https://github.com/HuaHua-Technophile/workbuddy-task-manager.git
 cd workbuddy-task-manager
+python install.py
+python install.py --to "$HOME/.qoder/skills"
+# 或用 python install.py --targets all 一并安装
+~~~
 
-python install.py                 # 装到 ~/.workbuddy/skills
-python install.py --to ~/.qoder/skills
-python install.py --targets all   # WorkBuddy / Qoder / .agents 三处都装
-```
+手动安装时也可以直接复制仓库里的 `skills/workbuddy-task-manager` 目录。到安装目录运行 `python scripts/workbuddy_tasks.py --version`，核对实际安装版。GitHub 当前发行包为 **1.5.0**，默认分支脚本为 **1.6.0**。下文演练用 1.6.0。短 ID 导入、统一 JSON 输出、回滚时默认检查应用进程均为 1.6.0 的行为。使用发行包时，以[该版本的文档](https://github.com/HuaHua-Technophile/workbuddy-task-manager/blob/v1.5.0/README.md)为准。
 
-也可以直接复制技能目录：
+## 检查任务和分组
 
-```bash
-cp -r skills/workbuddy-task-manager "$HOME/.workbuddy/skills/"
-```
+在已安装的技能目录运行以下命令。先看体检，再筛选到目标任务，避免把整库导出给 Agent。
 
-安装后验证：
-
-```bash
-python "$HOME/.workbuddy/skills/workbuddy-task-manager/scripts/workbuddy_tasks.py" doctor
-# 仓库内跑端到端测试（26 项，不碰真实库）
-python -m unittest discover -s skills/workbuddy-task-manager/tests -v
-```
-
-## 快速开始
-
-以下命令在已安装的技能目录执行（`cd ~/.workbuddy/skills/workbuddy-task-manager`）。
-
-```bash
-# 1. 体检
+~~~powershell
 python scripts/workbuddy_tasks.py doctor
+python scripts/workbuddy_tasks.py list --keyword "手册" --limit 20
+python scripts/workbuddy_tasks.py groups
+~~~
 
-# 2. 看看有哪些任务
-python scripts/workbuddy_tasks.py list --limit 20
+`doctor` 检查数据库、WAL、表结构、进程、任务文件、项目目录一致性、空目录、侧栏快照、标题一致性和备份。要逐条核查 JSONL 中最后写入的标题，用 `doctor --deep`。用 `list --all-users` 查看账号归属，或把 `--user-id` 放在子命令前限制账号。选中任务后用 `show <完整任务 ID>` 核对。
 
-# 3. 导出完整历史（大批量加 --shards 自动均衡分片）
-python scripts/workbuddy_tasks.py rename --export --shards 6 --out ./wb-exp
+## 先改一条标题
 
-# 4. 让 Agent 读 ./wb-exp/*.txt，产出 titles.json，然后先干跑
-python scripts/workbuddy_tasks.py rename --import ./wb-exp/titles.json
+拿一条虚构的任务练习。原要求是「请合并文档和记录」，任务最终把春季产品手册合并成一版，并复核了中文发布清单。改名时保留这两个已完成的动作。
 
-# 5. 确认无误后落盘
-python scripts/workbuddy_tasks.py rename --import ./wb-exp/titles.json --apply
-```
+| 原标题 | 新标题示例 |
+| --- | --- |
+| 请合并文档和记录 | `[内容] 合并春季产品手册并复核中文发布清单` |
 
-`titles.json` 格式：
+<img src="docs/showcase/rename-preview.png" width="1000" alt="临时测试库验证，从导出一条任务到仅生成预览，再到选择写回并检查数据库、JSONL 和侧栏快照">
 
-```json
-[
-  {"sid": "6ed7f61f", "new_title": "整理 WorkBuddy 任务标题与分类", "category": "系统"},
-  {"session_id": "57cb405c-0997-47b8-bf97-d3fac97d42dc", "new_title": "把任务管理技能开源并部署笔记本"}
-]
-```
+上图取自 1.6.0 的虚构任务演练，整理了实际 CLI 返回的字段。演练请使用独立的测试库和工作目录。若使用复制的数据库，还要检查其中的 `cwd`、记忆及产出路径，确保它们也在测试目录里。下面的测试目录和 ID 都是示例。仓库的[临时库测试](skills/workbuddy-task-manager/tests/test_workbuddy_tasks.py)包含建库和准备任务文件的代码，可以从这里看夹具结构。
 
-`sid` 支持完整 UUID 或前 8 位；导入时按唯一前缀解析，撞车会报「ID 前缀不唯一」，不会改错任务。`new_title` 可不带前缀，`category` 会自动补成 `[分类] 标题`。标题默认长度 **20–30 字符**（前缀和空格计入），可用 `--min-title-len` / `--max-title-len` 调整到 **10–30**。
+1. **限定导出的任务。** 在完成测试库的 `list` 后，把选中的完整 ID 传给 `--ids`。导出文件留在指定的本机目录，包含对话正文、账号标识和工作目录。交给 Agent 前先确认本机路径和正文适合发送给所用的服务。
+
+   ~~~powershell
+   python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" rename --export --ids "11111111-1111-4111-8111-111111111111" --out ./wb-exp
+   ~~~
+
+2. **把拟好的标题写入 `./wb-exp/titles.json`。** 可以交给 Agent 读该次导出的任务文本，按实际完成结果起名。核对新标题是否具体，以及提案里的 ID 是否对应刚才选中的任务。
+
+   ~~~json
+   [
+     {
+       "sid": "11111111-1111-4111-8111-111111111111",
+       "new_title": "合并春季产品手册并复核中文发布清单",
+       "category": "内容"
+     }
+   ]
+   ~~~
+
+3. **先确认计划，再写入。** 第一个命令只预览。逐条核对 JSON 的 `plan` 中的 `session_id`、`old_custom_title`（为空时看 `old_title`）和 `title`，确认完整 ID、现用标题和新标题后再执行第二个命令。
+
+   ~~~powershell
+   python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" rename --import ./wb-exp/titles.json --json
+   python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" rename --import ./wb-exp/titles.json --apply --backup-dir ./wb-backup/rename
+   ~~~
+
+4. **核对结果。** 新标题会写入 SQLite 记录、任务 JSONL 以及适用的侧栏快照。运行结果为 `verify_failed`、`failed` 或 `skipped` 时，先从备份清单与逐项结果定位原因。写入失败时，程序会尽力还原已写入的数据，并列出恢复成功的部分。
+
+`sid` 可以写成 `session_id`。1.6.0 接受完整 UUID 或唯一前缀，前缀撞车会列为失败。默认标题长 **20–30 个字符**，分类前缀和空格计入。若给出 `category`，脚本会为未带前缀的标题补上 `[分类]`。可用 `--min-title-len` 和 `--max-title-len` 在 10–30 范围内调整规则。更多示例见 [titles.example.json](skills/workbuddy-task-manager/examples/titles.example.json)。
+
+<details>
+<summary>成批整理时再启用分片</summary>
+
+先用 `list` 核对范围，随后给 `rename --export` 加 `--shards 6`。脚本按对话文本长度分配各片，方便几位 Agent 分别处理。把提案合并为一个 `titles.json`，复查同一任务是否重复出现，再按上一节预览与确认。筛选可用 `--ids`、`--keyword`、`--cwd`、`--since`、`--area` 和 `--limit`。
+
+需要把汇总交给脚本解析时，默认分支 1.6.0 的 `--json` 会在 stdout 输出一份 JSON。对象形状的结果包含 `warnings`。保持数组形状的 `list`、`find`、`spaces` 和 `backup --list` 把告警送到 stderr。遇到命令级错误时，JSON 中可读到 `error` 和 `exit`。细节见[重命名说明](skills/workbuddy-task-manager/references/rename-classify.md)。
+
+</details>
 
 ## 迁移任务
 
-```bash
-# 默认：改归属 + 搬任务 JSONL/子目录 + 搬记忆与产出
-python scripts/workbuddy_tasks.py move --task 6ed7f61f --to "X:/赞大拇指"
+迁移前先用 `groups` 和 `show` 核对目标分组及完整任务 ID。**`move` 会立即执行**。如果只是练习，指向隔离的测试库，确保任务源和目标目录都属于该测试。
 
-# 只要元数据，不搬记忆与产出
-python scripts/workbuddy_tasks.py move --task 6ed7f61f --to "X:/赞大拇指" --metadata-only
+WorkBuddy 按任务的 `cwd` 找正文。迁移会更新归属、同步任务 JSONL 和同名子目录、处理侧栏快照。默认还会同步由该任务写入的记忆和可匹配的工作区产出。对于已迁移且适合留链接的产出，原路径可保留硬链接，便于历史记录继续访问。
 
-# 目标分组不存在时，用首个迁入任务创建分组（目录需已存在）
-python scripts/workbuddy_tasks.py move --task 6cd29df7 --to "D:/VMs" --create-group
-# 确认允许新建目录
-python scripts/workbuddy_tasks.py move --task 6cd29df7 --to "D:/VMs" --create-group --allow-missing
-```
+| 要搬哪些数据 | 选项 |
+| --- | --- |
+| 归属、任务文件、记忆及产出 | 默认模式 |
+| 归属和任务文件，记忆及产出留在原处 | `--metadata-only` |
+| 归属、任务文件与记忆，跳过产出 | `--no-artifacts` |
+| 按已有目录新建分组 | `--create-group` |
+| 允许在新路径同时创建目录 | `--create-group --allow-missing` |
 
-搬空的源项目目录默认自动删除，`--keep-orphans` 可保留；删除清单会写入本次迁移的 `batch.json`。
+下面演示把同一条虚构任务从分组 A 移入 B。保留输出中的 `batch.json` 路径，随后用 `show` 核对归属，并查看目标目录的记忆和产出。
 
-## 命令总览
+~~~powershell
+python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" move --task "11111111-1111-4111-8111-111111111111" --to "C:/WB-fixture/work/B" --backup-dir ./wb-backup/move
+~~~
 
-| 命令 | 用途 | 写库 |
-|---|---|---|
-| `doctor` | 10 项体检：数据库、WAL、表结构、进程、任务文件、目录一致性、空目录、快照、标题一致性、备份 | 否 |
-| `list` | 关键词 / cwd / 时间 / 区域 / 账号筛选 | 否 |
-| `rename --export` | 导出完整历史，按字数 LPT 自动分片 | 否 |
-| `rename --import` | 导入 `titles.json`；默认干跑，`--apply` 落盘 | 是 |
-| `move` | 迁移任务/分组；默认连记忆、产出和任务文件一起搬 | 是 |
-| `backup` | 整库快照，默认保留最近 10 份 | 否 |
-| `rollback` | 按迁移 manifest 单条/整批回滚；运行中默认拒绝 | 是 |
+搬空的源项目目录会被清理，目录清单记在本次 `batch.json`。要保留空目录，可加 `--keep-orphans`。批次中每条任务都有结果，可按清单核对成功、跳过和失败的项。
 
-**不做**：不删除任务、不改任务正文、不重建索引、不操作云端或其他设备的任务。
+## 备份和回滚
 
-所有命令支持 `--json`。1.6.0 起 stdout 只有一份 JSON 文档，进度和 `[OK]/[PLAN]` 全部静音；告警进 `warnings`，错误输出 `{"error","exit"}`，可直接喂给 `json.load`。`list/find/spaces/backup --list` 保持数组形状，告警走 stderr。
+- **独立数据库备份。** `backup` 生成一致的 SQLite 单文件快照和 `meta.json`，默认保留最近 10 份。可用 `backup --list` 找到之前生成的备份。数据库快照只含数据库数据，工作区的记忆、产出和任务文件由对应操作的备份与清单管理。
+- **迁移前后。** `move` 创建迁移备份和每条任务的 manifest。用 `rollback --manifest` 恢复指定项，或使用迁移输出的 `batch.json` 恢复整批。当前源码先校验 manifest 引用的路径，然后逆序恢复；随批次创建且已经没有任务引用的分组也会回滚。
+- **重命名备份。** `rename --import --apply` 保留写回前的数据库、JSONL 和侧栏快照，记录 `rename-manifest.json`。这个清单用于定位重命名备份与写回结果。上面的 `rollback` 命令读取迁移清单。
 
-## 安全设计
+~~~powershell
+python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" backup --backup-dir ./wb-backup/db
+python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" rollback --batch "替换为本次 move 输出的 batch.json 路径"
+~~~
 
-- **默认干跑**：`rename --import` 不加 `--apply` 只打印 `[PLAN]`。
-- **按对象备份**：迁移每条一份 manifest；重命名按批次备份数据库、JSONL 和各账号侧栏快照。
-- **每条独立事务**：某条失败只影响它自己，其余继续；失败会说明回滚是否成功。
-- **热写可选**：允许 WorkBuddy 运行中写入；要硬性拦截加 `--require-closed`（退出码 3）。
-- **回滚硬拦热写**：`rollback` 检测到 WorkBuddy 运行中直接退出码 3，`--force-hot` 才放行。
-- **清单白名单**：回滚前校验 manifest 里的任务文件、记忆、产出和快照路径，手改越界整批中止。
-- **建组可回滚**：`--create-group` 新建的 `spaces` 行会随整批回滚一起删除。
-- **一致性快照**：`backup` 用 SQLite backup API 生成单文件快照，不再复制 `-wal/-shm`。
-- **副本演练**：`--workbuddy-home` 可指向数据库副本，与真库互不影响。
-- **不覆盖**：目标已有同名文件先备份；备份目录自动去重。
+真实环境写入前可以给改名或迁移加 `--require-closed`，使应用运行时退出码为 3。1.6.0 对真实库的迁移回滚默认采用这项检查，此默认进程检查针对真实数据目录。脚本只处理 Windows 设备上的本地任务。任务正文、搜索索引、云端和其他设备不在操作范围内。
 
-## 文档
+## 命令速查
 
-| 文件 | 内容 |
-|---|---|
-| [`SKILL.md`](skills/workbuddy-task-manager/SKILL.md) | 技能主文档：完整命令、工作流、安全规则 |
-| [`references/workbuddy-storage.md`](skills/workbuddy-task-manager/references/workbuddy-storage.md) | 表结构、路径编码、标题存储、验证 SQL、已知坑 |
-| [`references/rename-classify.md`](skills/workbuddy-task-manager/references/rename-classify.md) | 两步式重命名、LPT 分片、子智能体模板 |
-| [`references/cases.md`](skills/workbuddy-task-manager/references/cases.md) | 70 条任务重命名实测与踩坑 |
-| [`references/install.md`](skills/workbuddy-task-manager/references/install.md) | 三端安装与验证 |
-| [`tests/test_workbuddy_tasks.py`](skills/workbuddy-task-manager/tests/test_workbuddy_tasks.py) | 26 项端到端测试，独立临时库 |
-| [`CHANGELOG.md`](skills/workbuddy-task-manager/CHANGELOG.md) | 版本记录 |
-| [`PUBLISHING.md`](skills/workbuddy-task-manager/PUBLISHING.md) | 各平台发布状态、CLI 发布与 CI 自动化 |
+| 命令 | 看什么或改变什么 |
+| --- | --- |
+| `doctor` / `doctor --deep` | 查看库、文件、快照及最近备份的健康状况 |
+| `find` / `show` / `list` / `groups` | 查询任务和分组 |
+| `rename --export` | 导出选中的历史与可选分片 |
+| `rename --import` | 查看拟写入的标题，添加 `--apply` 才改任务 |
+| `move` | 调整任务归属和文件位置，保存迁移清单 |
+| `backup` / `backup --list` | 生成数据库快照或查看已有快照 |
+| `rollback --batch` / `rollback --manifest` | 用迁移清单恢复整批或指定项目 |
 
-## 环境要求
+## 源码、校验与发布
 
-- Python 3.9+
-- WorkBuddy（Windows），已登录并产生过任务
-- 对 `~/.workbuddy` 的读写权限
+| 想了解的细节 | 入口 |
+| --- | --- |
+| 技能流程和完整参数 | [SKILL.md](skills/workbuddy-task-manager/SKILL.md) |
+| 数据布局、路径、标题写入和 SQL | [WorkBuddy 数据参考](skills/workbuddy-task-manager/references/workbuddy-storage.md) |
+| 两步式改名、分片和 Agent 提示模板 | [改名与分类](skills/workbuddy-task-manager/references/rename-classify.md) |
+| 作者整理的改名案例 | [案例笔记](skills/workbuddy-task-manager/references/cases.md) |
+| CLI 和隔离测试夹具 | [Python 脚本](skills/workbuddy-task-manager/scripts/workbuddy_tasks.py) · [测试](skills/workbuddy-task-manager/tests/test_workbuddy_tasks.py) |
+| 三端安装、发行渠道和维护记录 | [安装](skills/workbuddy-task-manager/references/install.md) · [发布](skills/workbuddy-task-manager/PUBLISHING.md) · [版本记录](skills/workbuddy-task-manager/CHANGELOG.md) |
 
-## 已知限制
+在仓库根目录可以运行下列命令。测试会在临时目录创建 SQLite、任务 JSONL、侧栏快照、记忆和产出夹具，共 26 项。若未安装 PyYAML，会跳过使用该库做严格语法解析的一项。
 
-- 仅支持 **Windows**。
-- 只操作本机 `~/.workbuddy` 的本地任务。
-- 不删除任务、不改任务正文、不重建搜索索引。
-- 默认迁移会搬记忆与产出；只要元数据时加 `--metadata-only`。
+~~~powershell
+python -m unittest discover -s skills/workbuddy-task-manager/tests -v
+~~~
 
-## 发布
+GitHub 推送 `v*` tag 后，[发布工作流](.github/workflows/release.yml)校验版本、打包并发 GitHub Release。配置相应发布凭据的工作流可同步 SkillHub。[WorkBuddy 开放平台](https://open.workbuddy.cn)的提交方式见[维护文档](skills/workbuddy-task-manager/PUBLISHING.md)。
 
-| 渠道 | 状态 | 入口 |
-|---|---|---|
-| GitHub | v1.5.0 已发布；本地 1.6.0 待打 tag | [Releases](https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases) |
-| SkillHub | 1.5.0 已发布；1.6.0 待发布 | [详情页](https://skillhub.cn/skills/user_3c4d2464/workbuddy-task-manager) |
-| WorkBuddy 开放平台 | 1.5.0 待提交；本地 1.6.0 待上传 | [控制台](https://open.workbuddy.cn) |
-| skills.sh | 未收录 | 无手动入口 |
+[MIT License](LICENSE)
 
-仓库已接入 [`.github/workflows/release.yml`](.github/workflows/release.yml)：push `v*` tag 自动校验版本、构建 zip 并发布 GitHub Release；配置 `SKILLHUB_KEY` 后可同步发布 SkillHub。WorkBuddy 开放平台暂无 API / CLI / CI，只能手动提交。
-
-## License
-
-[MIT](LICENSE)
