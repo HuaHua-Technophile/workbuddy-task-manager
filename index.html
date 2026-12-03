@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eff4ec">
+  <title>WorkBuddy 任务管理｜改名、迁移与恢复</title>
+  <meta name="description" content="面向 Windows 版 WorkBuddy 的本地任务管理技能。用隔离测试案例看如何按结果改名、迁移任务和备份，再选择发行版或源码安装。">
+  <link rel="canonical" href="https://huahua-technophile.github.io/workbuddy-task-manager/">
+  <link rel="icon" type="image/png" href="assets/icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="WorkBuddy 任务管理">
+  <meta property="og:description" content="先看改名计划，再决定写回。还有任务迁移、数据库备份和按清单恢复。">
+  <meta property="og:url" content="https://huahua-technophile.github.io/workbuddy-task-manager/">
+  <meta property="og:image" content="https://huahua-technophile.github.io/workbuddy-task-manager/assets/share.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="WorkBuddy Task Manager 仓库原横幅，展示改名、迁移、备份和回滚。">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body id="top">
+  <a class="skip" href="#main">跳到正文</a>
+  <header class="topbar">
+    <div class="frame header-row">
+      <a class="brand" href="#top"><img src="assets/icon.png" width="34" height="34" alt="">WorkBuddy 任务管理</a>
+      <nav aria-label="页面栏目">
+        <a href="#rename">改名演练</a>
+        <a href="#move">迁移与恢复</a>
+        <a href="#install">安装</a>
+      </nav>
+      <a class="source-link" href="https://github.com/HuaHua-Technophile/workbuddy-task-manager" aria-label="在 GitHub 查看 WorkBuddy 任务管理源码">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <section class="hero frame" aria-labelledby="main-title">
+      <div>
+        <p class="kicker">Windows 本地技能 · Python 3.9+</p>
+        <h1 id="main-title">把做完的事，<br>写进任务标题。</h1>
+        <p class="lead">把选中的 WorkBuddy 对话交给 Agent，按实际结果拟标题。看过计划再写回。任务换分组时，可以一并迁移文件、记忆和产出。</p>
+        <div class="actions">
+          <a class="button filled" href="#rename">看改名实例 <span aria-hidden="true">↓</span></a>
+          <a class="button outline" href="#install">选择安装方式</a>
+        </div>
+      </div>
+      <figure class="record">
+        <p class="record-label">同一条任务 · 改名前后</p>
+        <dl>
+          <div><dt>原标题</dt><dd>请合并文档和记录</dd></div>
+          <div><dt>拟定标题</dt><dd>合并春季产品手册<br class="wide-br">并复核中文发布清单</dd></div>
+        </dl>
+        <figcaption>仅使用隔离的虚构任务。完整标题会加上「内容」分类。</figcaption>
+      </figure>
+    </section>
+
+    <section class="rename-section" id="rename" aria-labelledby="rename-title">
+      <div class="frame">
+        <div class="section-heading">
+          <h2 id="rename-title">先改一条，再决定要不要批量做</h2>
+          <p>先用 <code>doctor</code> 看库和文件的状态，再用 <code>list</code> 找到目标。下面的操作来自同一条虚构任务的 1.6.0 测试。</p>
+        </div>
+        <div class="rename-grid">
+          <ol class="steps">
+            <li><h3>只导出选中的历史</h3><p>用完整任务 ID 限定导出范围。导出含对话正文、账号标识和本机路径，交给其他服务前先核对。把拟定标题写进 <code>titles.json</code>。</p></li>
+            <li><h3>导入提案，先看计划</h3><p><code>rename --import</code> 默认预览。要核对完整 ID、原标题和拟定标题，可加 <code>--json</code>。</p></li>
+            <li><h3>确认后写回并复查</h3><p>添加 <code>--apply</code> 才会写入，再核对 SQLite、任务 JSONL 和适用的侧栏快照。</p></li>
+          </ol>
+          <figure class="preview">
+            <a href="assets/rename-preview.png">
+              <img src="assets/rename-preview.png" width="1200" height="520" alt="临时测试库实际输出整理图。导出 1 条任务，预览返回 applied: false，选择写回后返回 applied: true，数据库、JSONL 和侧栏检查通过。">
+            </a>
+            <figcaption>根据隔离测试的实际输出制作。<a href="assets/rename-preview.png">查看完整图片</a></figcaption>
+          </figure>
+        </div>
+        <details class="details dark-details">
+          <summary>看预览和写回的区别</summary>
+          <div class="details-body">
+            <p>以下两行读取同一份提案，显式使用隔离目录。请先按说明准备测试库和提案。</p>
+            <div class="command-pair">
+              <div><b>预览 · 任务保持原样</b><code>python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" rename --import ./wb-exp/titles.json --json</code></div>
+              <div><b>写回 · 核对后明确执行</b><code>python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" rename --import ./wb-exp/titles.json --apply --backup-dir ./wb-backup/rename</code></div>
+            </div>
+            <a href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/blob/main/skills/workbuddy-task-manager/references/rename-classify.md">打开完整改名说明 <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="frame move-section" id="move" aria-labelledby="move-title">
+      <div class="section-heading">
+        <h2 id="move-title">换分组之前，先看会搬走什么</h2>
+        <p><code>move</code> 会立即执行。先用 <code>groups</code> 和 <code>show</code> 核对分组和任务，再选定迁移备份目录。执行后保留生成的迁移清单。</p>
+      </div>
+      <div class="move-grid">
+        <div>
+          <div class="modes">
+            <h3>选择迁移范围</h3>
+            <dl>
+              <div><dt>默认</dt><dd>更新归属，同步任务文件、相关记忆和可匹配的产出。</dd></div>
+              <div><dt><code>--metadata-only</code></dt><dd>更新归属，同步任务 JSONL 和同名子目录。记忆和产出留在原处。</dd></div>
+              <div><dt><code>--no-artifacts</code></dt><dd>同步任务文件和记忆，跳过工作区产出。</dd></div>
+            </dl>
+          </div>
+          <details class="details light-details">
+            <summary>数据库备份、迁移清单和改名清单怎么用？</summary>
+            <div class="details-body">
+              <p><strong>SQLite 快照</strong>保存数据库状态。工作区里的任务文件、记忆和产出另由相关操作的备份管理。</p>
+              <p><strong>迁移清单</strong>用于恢复迁过的项目。保留单任务的 manifest，或用这次迁移的 <code>batch.json</code> 回滚整批。1.6.0 回滚真实库前默认检查 WorkBuddy 已退出。</p>
+              <p><strong>改名清单</strong>记录标题写回与备份文件的位置。它用于查找改名备份，CLI 的 <code>rollback</code> 读取迁移清单。</p>
+            </div>
+          </details>
+        </div>
+        <aside class="fixture-card" aria-labelledby="fixture-title">
+          <h3 id="fixture-title">刚才那条任务怎么搬回来？</h3>
+          <p>在隔离目录，将案例任务从 A 移入 B。测试同步了 1 项记忆、1 项产出。</p>
+          <div class="move-diagram">
+            <span><b>分组 A</b>迁移前</span>
+            <span class="arrow" aria-hidden="true">→</span>
+            <span><b>分组 B</b>迁移后</span>
+          </div>
+          <p>使用迁移生成的 <code>batch.json</code> 回滚。结果恢复 1 项、失败 0 项，归属重新回到 A。</p>
+          <small>当前源码 1.6.0 · 隔离测试数据</small>
+        </aside>
+      </div>
+    </section>
+
+    <section class="install-section" id="install" aria-labelledby="install-title">
+      <div class="frame">
+        <div class="section-heading">
+          <h2 id="install-title">从发行包安装，或使用当前源码</h2>
+          <p>技能可以放在不同宿主的技能目录里。它整理的数据仍来自 Windows 版 WorkBuddy。</p>
+        </div>
+        <div class="install-grid">
+          <article>
+            <h3>GitHub 发行包 <span>v1.5.0</span></h3>
+            <p>带 <code>-dir</code> 的 ZIP 自带技能文件夹。<code>-root</code> 从 <code>SKILL.md</code> 开始，可把内容解压到已建好的技能文件夹。</p>
+            <a class="button filled" href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.5.0">打开发行页 <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/blob/v1.5.0/README.md">查看 v1.5.0 说明</a>
+          </article>
+          <article>
+            <h3>默认分支源码 <span>1.6.0</span></h3>
+            <p>本页演练使用此版本。唯一短 ID、统一 JSON 输出、真实库回滚前默认检查进程等细节，按当前源码说明使用。</p>
+            <a class="button outline" href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/blob/main/README.md">读安装与演练 <span aria-hidden="true">↗</span></a>
+            <a class="text-link" href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/blob/main/skills/workbuddy-task-manager/CHANGELOG.md">查看版本记录</a>
+          </article>
+        </div>
+        <div class="ready-links">
+          <a href="https://skillhub.cn/skills/user_3c4d2464/workbuddy-task-manager">现有 SkillHub 页面 <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/blob/main/skills/workbuddy-task-manager/SKILL.md">技能流程与参数 <span aria-hidden="true">↗</span></a>
+          <a href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/blob/main/LICENSE">MIT 许可证 <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </section>
+  </main>
+  <footer class="frame foot">
+    <p>WorkBuddy 任务管理 · HuaHua-Technophile</p>
+    <a href="#top">返回顶部 <span aria-hidden="true">↑</span></a>
+  </footer>
+</body>
+</html>
+
