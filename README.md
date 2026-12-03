@@ -9,7 +9,7 @@
 
 **Windows · Python 3.9+ · MIT**
 
-[✍️ 改一条任务](#先改一条标题) · [🗂️ 换分组](#迁移任务) · [↩️ 找回修改前的状态](#备份和回滚)
+[✍️ 改一条](#先改一条标题) · [🗂️ 换分组](#迁移任务) · [↩️ 回滚](#备份和回滚)
 
 [项目网站](https://huahua-technophile.github.io/workbuddy-task-manager/) · [⬇️ v1.5.0](https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.5.0) · [SkillHub](https://skillhub.cn/skills/user_3c4d2464/workbuddy-task-manager) · [源码更新记录](skills/workbuddy-task-manager/CHANGELOG.md)
 
