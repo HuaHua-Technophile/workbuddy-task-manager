@@ -1,21 +1,36 @@
-# WorkBuddy 任务管理
+<a name="workbuddy-任务管理"></a>
+
+# 🧰 WorkBuddy 任务管理
 
 <p align="center">
   <img src="skills/workbuddy-task-manager/assets/banner-1280-pil.png"
        width="100%" alt="WorkBuddy Task Manager，本地任务整理与分组迁移">
 </p>
 
-一条任务开始时叫「请合并文档和记录」，做完后留下的是一份产品手册和经过核对的发布清单。这个技能可以把历史正文导出，交给 Agent 按最后的结果拟标题。你先看改名计划，确认任务 ID 和新标题，再让它写回 WorkBuddy。它也可以把任务移入另一个分组，一并处理任务文件、相关记忆和产出。
+**把 WorkBuddy 的旧任务变成好找的档案。** 选几条会话导出，按实际完成的工作拟标题，预览后再写回。需要换分组时，可以连同任务文件、记忆和产出一起迁移。
 
-**Windows · Python 3.9+ · MIT**
+<p align="center">
+  <a href="#先改一条标题">改一条标题</a> · <a href="#迁移任务">换分组</a> · <a href="#备份和回滚">备份与回滚</a>
+  <br>
+  <a href="https://huahua-technophile.github.io/workbuddy-task-manager/">项目站点</a> · <a href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.5.0">发行版 v1.5.0</a> · <a href="https://skillhub.cn/skills/user_3c4d2464/workbuddy-task-manager">SkillHub</a>
+</p>
 
-[✍️ 改一条](#先改一条标题) · [🗂️ 换分组](#迁移任务) · [↩️ 回滚](#备份和回滚)
+<p align="center">
+  <a href="docs/showcase/rename-preview.png"><img src="docs/showcase/rename-preview.png" width="1000" alt="虚构任务的三步改名演练。导出一条，预览时 `applied` 为 `false`，选择写回后 applied 为 true，并检查数据库、JSONL 和侧栏。"></a>
+  <br><sub>一次改名的前后 · 使用 1.6.0 源码和虚构测试数据 · 点击查看原图</sub>
+</p>
 
-[项目网站](https://huahua-technophile.github.io/workbuddy-task-manager/) · [⬇️ v1.5.0](https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.5.0) · [SkillHub](https://skillhub.cn/skills/user_3c4d2464/workbuddy-task-manager) · [源码更新记录](skills/workbuddy-task-manager/CHANGELOG.md)
+| 阶段 | 在哪里确认 |
+| --- | --- |
+| **先看计划** | 预览 JSON 的 `applied` 为 `false`。 |
+| **选择写回** | 核对数据库、任务 JSONL 和侧栏。 |
+| **需要恢复** | 使用原批次留存的备份和回滚清单。 |
 
-**用一个虚构任务查看前后变化。** 下面的隔离样例把「请合并文档和记录」整理成带项目和交付结果的标题。跑过预览后，JSON 的 `applied` 仍为 `false`。如果走到写回那一步，再从任务文件、数据库和侧栏记录核对同一个任务。
+**Windows · Python 3.9+ · MIT** · [源码更新记录](skills/workbuddy-task-manager/CHANGELOG.md)
 
-## 先决定要做哪件事
+<a name="先决定要做哪件事"></a>
+
+## 🧭 先决定要做哪件事
 
 | 你要做的事 | 入口 |
 | --- | --- |
@@ -24,7 +39,9 @@
 | 移动任务及文件 | [迁移任务](#迁移任务) |
 | 备份数据库或恢复迁移 | [备份和回滚](#备份和回滚) |
 
-## 安装
+<a name="安装"></a>
+
+## 📦 安装
 
 技能由一个目录和 Python 标准库脚本组成，无需下载 Python 依赖。管理本机任务需要已产生任务的 Windows 版 WorkBuddy，以及对应数据目录的权限。
 
@@ -41,7 +58,9 @@ python install.py --to "$HOME/.qoder/skills"
 
 手动安装时也可以直接复制仓库里的 `skills/workbuddy-task-manager` 目录。到安装目录运行 `python scripts/workbuddy_tasks.py --version`，核对实际安装版。GitHub 当前发行包为 **1.5.0**，默认分支脚本为 **1.6.0**。下文演练用 1.6.0。短 ID 导入、统一 JSON 输出、回滚时默认检查应用进程均为 1.6.0 的行为。使用发行包时，以[该版本的文档](https://github.com/HuaHua-Technophile/workbuddy-task-manager/blob/v1.5.0/README.md)为准。
 
-## 检查任务和分组
+<a name="检查任务和分组"></a>
+
+## 🔎 检查任务和分组
 
 在已安装的技能目录运行以下命令。先看体检，再筛选到目标任务，避免把整库导出给 Agent。
 
@@ -53,7 +72,9 @@ python scripts/workbuddy_tasks.py groups
 
 `doctor` 检查数据库、WAL、表结构、进程、任务文件、项目目录一致性、空目录、侧栏快照、标题一致性和备份。要逐条核查 JSONL 中最后写入的标题，用 `doctor --deep`。用 `list --all-users` 查看账号归属，或把 `--user-id` 放在子命令前限制账号。选中任务后用 `show <完整任务 ID>` 核对。
 
-## 先改一条标题
+<a name="先改一条标题"></a>
+
+## ✍️ 先改一条标题
 
 拿一条虚构的任务练习。原要求是「请合并文档和记录」，任务最终把春季产品手册合并成一版，并复核了中文发布清单。改名时保留这两个已完成的动作。
 
@@ -61,7 +82,7 @@ python scripts/workbuddy_tasks.py groups
 | --- | --- |
 | 请合并文档和记录 | `[内容] 合并春季产品手册并复核中文发布清单` |
 
-<img src="docs/showcase/rename-preview.png" width="1000" alt="临时测试库验证，从导出一条任务到仅生成预览，再到选择写回并检查数据库、JSONL 和侧栏快照">
+演练中的导出、预览和写回结果可与[首屏原图](docs/showcase/rename-preview.png)对照。
 
 上图取自 1.6.0 的虚构任务演练，整理了实际 CLI 返回的字段。演练请使用独立的测试库和工作目录。若使用复制的数据库，还要检查其中的 `cwd`、记忆及产出路径，确保它们也在测试目录里。下面的测试目录和 ID 都是示例。仓库的[临时库测试](skills/workbuddy-task-manager/tests/test_workbuddy_tasks.py)包含建库和准备任务文件的代码，可以从这里看夹具结构。
 
@@ -103,7 +124,9 @@ python scripts/workbuddy_tasks.py groups
 
 </details>
 
-## 迁移任务
+<a name="迁移任务"></a>
+
+## 📂 迁移任务
 
 迁移前先用 `groups` 和 `show` 核对目标分组及完整任务 ID。**`move` 会立即执行**。如果只是练习，指向隔离的测试库，确保任务源和目标目录都属于该测试。
 
@@ -125,7 +148,9 @@ python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" move --t
 
 搬空的源项目目录会被清理，目录清单记在本次 `batch.json`。要保留空目录，可加 `--keep-orphans`。批次中每条任务都有结果，可按清单核对成功、跳过和失败的项。
 
-## 备份和回滚
+<a name="备份和回滚"></a>
+
+## ↩️ 备份和回滚
 
 - **独立数据库备份。** `backup` 生成一致的 SQLite 单文件快照和 `meta.json`，默认保留最近 10 份。可用 `backup --list` 找到之前生成的备份。数据库快照只含数据库数据，工作区的记忆、产出和任务文件由对应操作的备份与清单管理。
 - **迁移前后。** `move` 创建迁移备份和每条任务的 manifest。用 `rollback --manifest` 恢复指定项，或使用迁移输出的 `batch.json` 恢复整批。当前源码先校验 manifest 引用的路径，然后逆序恢复；随批次创建且已经没有任务引用的分组也会回滚。
@@ -138,7 +163,9 @@ python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" rollback
 
 真实环境写入前可以给改名或迁移加 `--require-closed`，使应用运行时退出码为 3。1.6.0 对真实库的迁移回滚默认采用这项检查，此默认进程检查针对真实数据目录。脚本只处理 Windows 设备上的本地任务。任务正文、搜索索引、云端和其他设备不在操作范围内。
 
-## 命令速查
+<a name="命令速查"></a>
+
+## ⌨️ 命令速查
 
 | 命令 | 看什么或改变什么 |
 | --- | --- |
@@ -150,7 +177,9 @@ python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" rollback
 | `backup` / `backup --list` | 生成数据库快照或查看已有快照 |
 | `rollback --batch` / `rollback --manifest` | 用迁移清单恢复整批或指定项目 |
 
-## 源码、校验与发布
+<a name="源码校验与发布"></a>
+
+## 🛠️ 源码、校验与发布
 
 | 想了解的细节 | 入口 |
 | --- | --- |
