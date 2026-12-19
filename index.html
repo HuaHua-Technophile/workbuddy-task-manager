@@ -2,8 +2,37 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
+  <meta name="darkreader-lock">
+  <meta name="color-scheme" content="only light">
+  <meta name="theme-color" content="#ffffff">
+  <script>
+    (() => {
+      const key = 'appearance:' + location.pathname.replace(/index[.]html$/, '');
+      const media = matchMedia('(prefers-color-scheme: dark)');
+      let mode;
+      try { mode = localStorage.getItem(key); } catch {}
+      if (!['light', 'dark'].includes(mode)) mode = 'auto';
+      function apply() {
+        const dark = mode === 'auto' ? media.matches : mode === 'dark';
+        document.documentElement.dataset.scheme = dark ? 'dark' : 'light';
+        document.querySelector('meta[name=color-scheme]').content = dark ? 'dark' : 'only light';
+        document.querySelector('meta[name=theme-color]').content = dark ? '#151719' : '#ffffff';
+      }
+      apply();
+      media.addEventListener('change', apply);
+      document.addEventListener('DOMContentLoaded', () => {
+        const select = document.getElementById('appearance');
+        select.value = mode;
+        select.hidden = false;
+        select.addEventListener('change', () => {
+          mode = select.value;
+          try { localStorage.setItem(key, mode); } catch {}
+          apply();
+        });
+      });
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#eff4ec">
   <title>WorkBuddy 任务管理｜改名、迁移与恢复</title>
   <meta name="description" content="面向 Windows 版 WorkBuddy 的本地任务管理技能。用隔离测试案例看如何按结果改名、迁移任务和备份，再选择发行版或源码安装。">
   <link rel="canonical" href="https://huahua-technophile.github.io/workbuddy-task-manager/">
@@ -18,7 +47,7 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="WorkBuddy Task Manager 仓库原横幅，展示改名、迁移、备份和回滚。">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=scheme1">
 </head>
 <body id="top">
   <a class="skip" href="#main">跳到正文</a>
@@ -29,6 +58,7 @@
         <a href="#rename">改名演练</a>
         <a href="#move">迁移与恢复</a>
         <a href="#install">安装</a>
+        <select hidden id="appearance" aria-label="配色"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select>
       </nav>
       <a class="source-link" href="https://github.com/HuaHua-Technophile/workbuddy-task-manager" aria-label="在 GitHub 查看 WorkBuddy 任务管理源码">GitHub <span aria-hidden="true">↗</span></a>
     </div>
