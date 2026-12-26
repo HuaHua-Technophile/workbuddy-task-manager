@@ -1,11 +1,18 @@
-<a name="workbuddy-任务管理"></a>
-
-# 🧰 WorkBuddy 任务管理
-
 <p align="center">
   <img src="skills/workbuddy-task-manager/assets/banner-1280-pil.png"
        width="100%" alt="WorkBuddy Task Manager，本地任务整理与分组迁移">
 </p>
+
+<h1 align="center"><a name="workbuddy-任务管理"></a><a name="-workbuddy-任务管理"></a>🧰 WorkBuddy 任务管理</h1>
+
+<div align="center">
+  <a href="#guide-2"><img alt="Windows" src="https://img.shields.io/badge/Windows-6252ac?style=flat-square"></a>
+  <a href="#guide-8"><img alt="Python 3.9+" src="https://img.shields.io/badge/Python%203.9%2B-087c90?style=flat-square"></a>
+  <a href="#guide-3"><img alt="WorkBuddy" src="https://img.shields.io/badge/WorkBuddy-7250bd?style=flat-square"></a>
+</div>
+
+<table>
+<tr><td>
 
 **把 WorkBuddy 的旧任务变成好找的档案。** 选几条会话导出，按实际完成的工作拟标题，预览后再写回。需要换分组时，可以连同任务文件、记忆和产出一起迁移。
 
@@ -14,6 +21,9 @@
   <br>
   <a href="https://huahua-technophile.github.io/workbuddy-task-manager/">项目站点</a> · <a href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.5.0">发行版 v1.5.0</a> · <a href="https://skillhub.cn/skills/user_3c4d2464/workbuddy-task-manager">SkillHub</a>
 </p>
+
+</td></tr>
+</table>
 
 <p align="center">
   <a href="docs/showcase/rename-preview.png"><img src="docs/showcase/rename-preview.png" width="1000" alt="虚构任务的三步改名演练。导出一条，预览时 `applied` 为 `false`，选择写回后 applied 为 true，并检查数据库、JSONL 和侧栏。"></a>
@@ -41,6 +51,8 @@
 
 <a name="安装"></a>
 
+<a name="guide-2"></a>
+
 ## 📦 安装
 
 技能由一个目录和 Python 标准库脚本组成，无需下载 Python 依赖。管理本机任务需要已产生任务的 Windows 版 WorkBuddy，以及对应数据目录的权限。
@@ -59,6 +71,8 @@ python install.py --to "$HOME/.qoder/skills"
 手动安装时也可以直接复制仓库里的 `skills/workbuddy-task-manager` 目录。到安装目录运行 `python scripts/workbuddy_tasks.py --version`，核对实际安装版。GitHub 当前发行包为 **1.5.0**，默认分支脚本为 **1.6.0**。下文演练用 1.6.0。短 ID 导入、统一 JSON 输出、回滚时默认检查应用进程均为 1.6.0 的行为。使用发行包时，以[该版本的文档](https://github.com/HuaHua-Technophile/workbuddy-task-manager/blob/v1.5.0/README.md)为准。
 
 <a name="检查任务和分组"></a>
+
+<a name="guide-3"></a>
 
 ## 🔎 检查任务和分组
 
@@ -178,6 +192,8 @@ python scripts/workbuddy_tasks.py --workbuddy-home "C:/WB-fixture/home" rollback
 | `rollback --batch` / `rollback --manifest` | 用迁移清单恢复整批或指定项目 |
 
 <a name="源码校验与发布"></a>
+
+<a name="guide-8"></a>
 
 ## 🛠️ 源码、校验与发布
 
