@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="skills/workbuddy-task-manager/assets/banner-1280-pil.png"
+  <img src="https://cdn.jsdelivr.net/gh/HuaHua-Technophile/workbuddy-task-manager@main/skills/workbuddy-task-manager/assets/banner-1280-pil.png"
        width="100%" alt="WorkBuddy Task Manager，本地任务整理与分组迁移">
 </p>
 
