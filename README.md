@@ -11,10 +11,11 @@
   <a href="#guide-3"><img alt="WorkBuddy" src="https://img.shields.io/badge/WorkBuddy-7250bd?style=flat-square"></a>
 </div>
 
-<table>
-<tr><td>
+<div align="center">
 
 **把 WorkBuddy 的旧任务变成好找的档案。** 选几条会话导出，按实际完成的工作拟标题，预览后再写回。需要换分组时，可以连同任务文件、记忆和产出一起迁移。
+
+</div>
 
 <p align="center">
   <a href="#先改一条标题">改一条标题</a> · <a href="#迁移任务">换分组</a> · <a href="#备份和回滚">备份与回滚</a>
@@ -22,11 +23,14 @@
   <a href="https://huahua-technophile.github.io/workbuddy-task-manager/">项目站点</a> · <a href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.5.0">发行版 v1.5.0</a> · <a href="https://skillhub.cn/skills/user_3c4d2464/workbuddy-task-manager">SkillHub</a>
 </p>
 
-</td></tr>
-</table>
+<div align="center">
+
+**Windows · Python 3.9+ · MIT** · [源码更新记录](skills/workbuddy-task-manager/CHANGELOG.md)
+
+</div>
 
 <p align="center">
-  <a href="docs/showcase/rename-preview.png"><img src="docs/showcase/rename-preview.png" width="1000" alt="虚构任务的三步改名演练。导出一条，预览时 `applied` 为 `false`，选择写回后 applied 为 true，并检查数据库、JSONL 和侧栏。"></a>
+  <a href="https://cdn.jsdelivr.net/gh/HuaHua-Technophile/workbuddy-task-manager@main/docs/showcase/rename-preview.png"><img src="https://cdn.jsdelivr.net/gh/HuaHua-Technophile/workbuddy-task-manager@main/docs/showcase/rename-preview.png" width="1000" alt="虚构任务的三步改名演练。导出一条，预览时 `applied` 为 `false`，选择写回后 applied 为 true，并检查数据库、JSONL 和侧栏。"></a>
   <br><sub>一次改名的前后 · 使用 1.6.0 源码和虚构测试数据 · 点击查看原图</sub>
 </p>
 
@@ -35,8 +39,6 @@
 | **先看计划** | 预览 JSON 的 `applied` 为 `false`。 |
 | **选择写回** | 核对数据库、任务 JSONL 和侧栏。 |
 | **需要恢复** | 使用原批次留存的备份和回滚清单。 |
-
-**Windows · Python 3.9+ · MIT** · [源码更新记录](skills/workbuddy-task-manager/CHANGELOG.md)
 
 <a name="先决定要做哪件事"></a>
 
@@ -96,7 +98,7 @@ python scripts/workbuddy_tasks.py groups
 | --- | --- |
 | 请合并文档和记录 | `[内容] 合并春季产品手册并复核中文发布清单` |
 
-演练中的导出、预览和写回结果可与[首屏原图](docs/showcase/rename-preview.png)对照。
+演练中的导出、预览和写回结果可与[首屏原图](https://cdn.jsdelivr.net/gh/HuaHua-Technophile/workbuddy-task-manager@main/docs/showcase/rename-preview.png)对照。
 
 上图取自 1.6.0 的虚构任务演练，整理了实际 CLI 返回的字段。演练请使用独立的测试库和工作目录。若使用复制的数据库，还要检查其中的 `cwd`、记忆及产出路径，确保它们也在测试目录里。下面的测试目录和 ID 都是示例。仓库的[临时库测试](skills/workbuddy-task-manager/tests/test_workbuddy_tasks.py)包含建库和准备任务文件的代码，可以从这里看夹具结构。
 
@@ -215,4 +217,3 @@ python -m unittest discover -s skills/workbuddy-task-manager/tests -v
 GitHub 推送 `v*` tag 后，[发布工作流](.github/workflows/release.yml)校验版本、打包并发 GitHub Release。配置相应发布凭据的工作流可同步 SkillHub。[WorkBuddy 开放平台](https://open.workbuddy.cn)的提交方式见[维护文档](skills/workbuddy-task-manager/PUBLISHING.md)。
 
 [MIT License](LICENSE)
-
