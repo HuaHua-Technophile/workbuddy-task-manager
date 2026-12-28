@@ -21,7 +21,7 @@ examples_en:
   - "Move NAS-related tasks into the NAS group with memory and outputs"
   - "Create a D:/VMs group and move VM tasks into it"
 author: HuaHua
-version: 1.6.0
+version: 1.6.1
 tags: [WorkBuddy, 任务管理, 分组, 重命名, 迁移, SQLite]
 license: MIT
 ---

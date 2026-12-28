@@ -18,9 +18,8 @@ import sys
 NAME = "workbuddy-task-manager"
 REPO = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(REPO, "skills", NAME)
-FILES = ["SKILL.md", "CHANGELOG.md", "PUBLISHING.md"]
-DIRS = ["scripts", "references", "examples"]
-SKIP = {"__pycache__", ".git", "dist"}
+sys.path.insert(0, os.path.join(SRC, 'scripts'))
+from build_pkg import collect
 
 HOMES = {
     "workbuddy": "~/.workbuddy/skills",
@@ -33,25 +32,12 @@ def sync(dest_root):
     if not os.path.isdir(SRC):
         raise SystemExit(f"找不到技能目录: {SRC}")
     dest = os.path.join(os.path.expanduser(dest_root), NAME)
-    os.makedirs(dest, exist_ok=True)
-    n = 0
-    for f in FILES:
-        p = os.path.join(SRC, f)
-        if os.path.isfile(p):
-            shutil.copy2(p, os.path.join(dest, f))
-            n += 1
-    for d in DIRS:
-        base = os.path.join(SRC, d)
-        for cur, dirs, files in os.walk(base):
-            dirs[:] = [x for x in dirs if x not in SKIP]
-            rel = os.path.relpath(cur, SRC)
-            os.makedirs(os.path.join(dest, rel), exist_ok=True)
-            for fn in files:
-                if fn.endswith(".pyc") or fn == "build_pkg.py":
-                    continue
-                shutil.copy2(os.path.join(cur, fn), os.path.join(dest, rel, fn))
-                n += 1
-    return dest, n
+    items = collect(package=False)
+    for source, rel in items:
+        target = os.path.join(dest, rel)
+        os.makedirs(os.path.dirname(target), exist_ok=True)
+        shutil.copy2(source, target)
+    return dest, len(items)
 
 
 def main():
@@ -68,4 +54,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()

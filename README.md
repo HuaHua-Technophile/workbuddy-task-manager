@@ -20,7 +20,7 @@
 <p align="center">
   <a href="#先改一条标题">改一条标题</a> · <a href="#迁移任务">换分组</a> · <a href="#备份和回滚">备份与回滚</a>
   <br>
-  <a href="https://huahua-technophile.github.io/workbuddy-task-manager/">项目站点</a> · <a href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.5.0">发行版 v1.5.0</a> · <a href="https://skillhub.cn/skills/user_3c4d2464/workbuddy-task-manager">SkillHub</a>
+  <a href="https://huahua-technophile.github.io/workbuddy-task-manager/">项目站点</a> · <a href="https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.6.1">发行版 v1.6.1</a> · <a href="https://skillhub.cn/skills/user_3c4d2464/workbuddy-task-manager">SkillHub</a>
 </p>
 
 <div align="center">
@@ -59,7 +59,7 @@
 
 技能由一个目录和 Python 标准库脚本组成，无需下载 Python 依赖。管理本机任务需要已产生任务的 Windows 版 WorkBuddy，以及对应数据目录的权限。
 
-- **下载发行包**。前往 [GitHub Releases](https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.5.0)。`-dir` 包解压后有一个技能子目录，`-root` 包解压后直接得到 `SKILL.md` 等文件。WorkBuddy 和 Qoder 的平台上传用 `-dir` 包。手动安装时，最终应能在宿主技能目录下找到 `workbuddy-task-manager/SKILL.md`。具体安装路径见[安装参考](skills/workbuddy-task-manager/references/install.md)。
+- **下载发行包**。前往 [GitHub Releases](https://github.com/HuaHua-Technophile/workbuddy-task-manager/releases/tag/v1.6.1)。`-dir` 包解压后有一个技能子目录，`-root` 包解压后直接得到 `SKILL.md` 等文件。WorkBuddy 和 Qoder 的平台上传用 `-dir` 包。手动安装时，最终应能在宿主技能目录下找到 `workbuddy-task-manager/SKILL.md`。具体安装路径见[安装参考](skills/workbuddy-task-manager/references/install.md)。
 - **从源码安装**。克隆仓库后，在根目录运行 `python install.py`，默认放在 `~/.workbuddy/skills` 下。可以用 `--to` 指定宿主技能根目录，或用 `--targets all` 同时复制到 WorkBuddy、Qoder 和 `.agents` 的技能目录。技能的宿主与它整理的数据是两回事，目标仍是 WorkBuddy 数据。
 
 ~~~powershell
@@ -70,7 +70,7 @@ python install.py --to "$HOME/.qoder/skills"
 # 或用 python install.py --targets all 一并安装
 ~~~
 
-手动安装时也可以直接复制仓库里的 `skills/workbuddy-task-manager` 目录。到安装目录运行 `python scripts/workbuddy_tasks.py --version`，核对实际安装版。GitHub 当前发行包为 **1.5.0**，默认分支脚本为 **1.6.0**。下文演练用 1.6.0。短 ID 导入、统一 JSON 输出、回滚时默认检查应用进程均为 1.6.0 的行为。使用发行包时，以[该版本的文档](https://github.com/HuaHua-Technophile/workbuddy-task-manager/blob/v1.5.0/README.md)为准。
+手动安装时也可以直接复制仓库里的 `skills/workbuddy-task-manager` 目录。到安装目录运行 `python scripts/workbuddy_tasks.py --version`，核对实际安装版。GitHub 当前发行包为 **1.6.1**，默认分支脚本为 **1.6.1**。下文演练用 1.6.0。短 ID 导入、统一 JSON 输出、回滚时默认检查应用进程均为 1.6.0 的行为。使用发行包时，以[该版本的文档](https://github.com/HuaHua-Technophile/workbuddy-task-manager/blob/v1.6.1/README.md)为准。
 
 <a name="检查任务和分组"></a>
 
@@ -136,7 +136,7 @@ python scripts/workbuddy_tasks.py groups
 
 先用 `list` 核对范围，随后给 `rename --export` 加 `--shards 6`。脚本按对话文本长度分配各片，方便几位 Agent 分别处理。把提案合并为一个 `titles.json`，复查同一任务是否重复出现，再按上一节预览与确认。筛选可用 `--ids`、`--keyword`、`--cwd`、`--since`、`--area` 和 `--limit`。
 
-需要把汇总交给脚本解析时，默认分支 1.6.0 的 `--json` 会在 stdout 输出一份 JSON。对象形状的结果包含 `warnings`。保持数组形状的 `list`、`find`、`spaces` 和 `backup --list` 把告警送到 stderr。遇到命令级错误时，JSON 中可读到 `error` 和 `exit`。细节见[重命名说明](skills/workbuddy-task-manager/references/rename-classify.md)。
+需要把汇总交给脚本解析时，默认分支 1.6.1 的 `--json` 会在 stdout 输出一份 JSON。对象形状的结果包含 `warnings`。保持数组形状的 `list`、`find`、`spaces` 和 `backup --list` 把告警送到 stderr。遇到命令级错误时，JSON 中可读到 `error` 和 `exit`。细节见[重命名说明](skills/workbuddy-task-manager/references/rename-classify.md)。
 
 </details>
 

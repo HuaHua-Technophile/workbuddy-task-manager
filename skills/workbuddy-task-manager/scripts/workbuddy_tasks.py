@@ -43,10 +43,7 @@ def _force_utf8(stream):
         pass
 
 
-_force_utf8(sys.stdout)
-_force_utf8(sys.stderr)
-
-VERSION = "1.6.0"
+VERSION = "1.6.1"
 DEFAULT_HOME = Path(os.environ.get("WORKBUDDY_HOME", str(Path.home() / ".workbuddy")))
 SNAP_GLOB = "*/sidebar-list-snapshot.json"
 
@@ -645,11 +642,6 @@ def change_details(wb: WorkBuddy, sid: str):
     return out
 
 
-def memory_heading(line: str):
-    m = re.match(r"^(#{1,6})\s+", line)
-    return len(m.group(1)) if m else 0
-
-
 def demote_headings(block: str) -> str:
     lines = []
     for line in block.splitlines():
@@ -1098,20 +1090,13 @@ class Mover:
 
     def rollback_manifest(self, manifest: dict):
         sid = manifest["session_id"]
-        if "old_space_id" in manifest:
-            self.wb.update_session(
-                sid,
-                cwd=manifest["from_cwd"],
-                is_playground=manifest["old_is_playground"],
-                space_id=manifest.get("old_space_id"),
-                clear_space=(manifest.get("old_space_id") is None),
-            )
-        else:
-            self.wb.update_session(
-                sid,
-                cwd=manifest["from_cwd"],
-                is_playground=manifest["old_is_playground"],
-            )
+        self.wb.update_session(
+            sid,
+            cwd=manifest["from_cwd"],
+            is_playground=manifest["old_is_playground"],
+            space_id=manifest.get("old_space_id"),
+            clear_space="old_space_id" in manifest and manifest["old_space_id"] is None,
+        )
         if manifest["mode"] == "space":
             sess = manifest["session"]
             src_jsonl = Path(sess["src_jsonl"])
@@ -1193,7 +1178,7 @@ def print_sessions(rows, as_json=False):
 
 
 def select_sessions(wb: WorkBuddy, queries: list[str]):
-    selected = []
+    selected = {}
     for q in queries:
         hits = wb.find_sessions(q)
         if not hits:
@@ -1204,14 +1189,8 @@ def select_sessions(wb: WorkBuddy, queries: list[str]):
             raise UserError(
                 f"“{q}”命中 {len(hits)} 条，请改用完整的 session ID 或更精确的标题。"
             )
-        selected.append(hits[0])
-    seen = set()
-    out = []
-    for s in selected:
-        if s["id"] not in seen:
-            seen.add(s["id"])
-            out.append(s)
-    return out
+        selected.setdefault(hits[0]["id"], hits[0])
+    return list(selected.values())
 
 
 def filter_session_rows(rows, args):
@@ -1240,9 +1219,9 @@ def filter_session_rows(rows, args):
 
 
 def select_by_ids(wb: WorkBuddy, ids_text: str):
-    wanted = [x.strip() for x in re.split(r"[,\s]+", ids_text or "") if x.strip()]
+    wanted = [x for x in re.split(r"[,\s]+", ids_text or "") if x]
     sessions = wb.all_sessions()
-    out, errors = [], []
+    selected, errors = {}, []
     for prefix in wanted:
         low = prefix.lower()
         hits = [s for s in sessions if s["id"].lower().startswith(low)]
@@ -1251,16 +1230,10 @@ def select_by_ids(wb: WorkBuddy, ids_text: str):
         elif len(hits) > 1:
             errors.append(f"{prefix}(命中 {len(hits)} 条)")
         else:
-            out.append(hits[0])
+            selected.setdefault(hits[0]["id"], hits[0])
     if errors:
         raise UserError("无法唯一确定任务：" + "、".join(errors))
-    seen, unique = set(), []
-    for s in out:
-        if s["id"] in seen:
-            continue
-        seen.add(s["id"])
-        unique.append(s)
-    return unique
+    return list(selected.values())
 
 
 def normalize_space_path(value: str) -> str:
@@ -2131,26 +2104,29 @@ def set_session_title(wb: WorkBuddy, sid: str, title: str):
         pass
 
 
+def session_metadata(s, jsonl):
+    return {
+        "session_id": s["id"],
+        "user_id": s["user_id"],
+        "is_playground": int(s["is_playground"] or 0),
+        "cwd": s["cwd"],
+        "title": s.get("custom_title") or s.get("title") or "",
+        "last_activity_at": s.get("last_activity_at"),
+        "jsonl": str(jsonl) if jsonl else None,
+        "bytes": jsonl.stat().st_size if jsonl else None,
+    }
+
+
 def cmd_list(args):
     wb = WorkBuddy(Path(args.workbuddy_home), "*" if args.all_users else args.user_id)
     try:
         matched = filter_session_rows(wb.all_sessions(include_deleted=args.include_deleted), args)
         total = len(matched)
         rows = matched[: args.limit] if args.limit else matched
-        items = []
-        for r in rows:
-            p = find_jsonl(wb.home, r["id"])
-            items.append({
-                "session_id": r["id"],
-                "user_id": r["user_id"],
-                "is_playground": int(r["is_playground"] or 0),
-                "deleted": is_deleted(r),
-                "cwd": r["cwd"],
-                "title": r.get("custom_title") or r.get("title") or "",
-                "last_activity_at": r.get("last_activity_at"),
-                "jsonl": str(p) if p else None,
-                "bytes": p.stat().st_size if p else None,
-            })
+        items = [
+            {**session_metadata(r, find_jsonl(wb.home, r["id"])), "deleted": is_deleted(r)}
+            for r in rows
+        ]
         if args.json:
             if total > len(items):
                 print(
@@ -2179,14 +2155,29 @@ def cmd_list(args):
 def cmd_extract(args):
     wb = WorkBuddy(Path(args.workbuddy_home), "*" if args.all_users else args.user_id)
     try:
-        sessions = getattr(args, "_sessions", None)
-        if sessions is None:
-            if getattr(args, "all", False):
-                sessions = wb.all_sessions()
-            elif getattr(args, "session", None):
-                sessions = select_sessions(wb, args.session)
+        if args.command == "rename":
+            if args.ids:
+                sessions = select_by_ids(wb, args.ids)
             else:
-                raise UserError("请用 --task 指定任务，或使用 --all。")
+                sessions = filter_session_rows(
+                    wb.all_sessions(include_deleted=args.include_deleted), args
+                )
+            if args.limit:
+                sessions = sessions[: args.limit]
+            if not sessions:
+                if args.json:
+                    emit_json({
+                        "out_dir": None, "count": 0, "items": [], "manifest": None,
+                        "shards": [], "skipped": 0, "warnings": list(WARNINGS),
+                    })
+                    return 0
+                raise UserError("没有匹配的任务。")
+        elif args.all:
+            sessions = wb.all_sessions()
+        elif args.session:
+            sessions = select_sessions(wb, args.session)
+        else:
+            raise UserError("请用 --task 指定任务，或使用 --all。")
         out_path = Path(args.out).expanduser().resolve()
         out_path.mkdir(parents=True, exist_ok=True)
         manifest = []
@@ -2194,14 +2185,7 @@ def cmd_extract(args):
             sid = s["id"]
             jsonl = find_jsonl(wb.home, sid)
             entry = {
-                "session_id": sid,
-                "user_id": s["user_id"],
-                "is_playground": int(s["is_playground"] or 0),
-                "cwd": s["cwd"],
-                "title": s.get("custom_title") or s.get("title") or "",
-                "last_activity_at": s.get("last_activity_at"),
-                "jsonl": str(jsonl) if jsonl else None,
-                "bytes": jsonl.stat().st_size if jsonl else None,
+                **session_metadata(s, jsonl),
                 "text_file": None, "digest_file": None, "chars": 0,
                 "digest_chars": 0, "lines": 0,
                 "messages_user": 0, "messages_assistant": 0,
@@ -2225,8 +2209,7 @@ def cmd_extract(args):
                     "",
                 ]
                 for role, text in dialog:
-                    tag = "user" if role == "user" else "assistant"
-                    chunks.append(f"[{tag}] {text}")
+                    chunks.append(f"[{role}] {text}")
                     chunks.append("")
                 body = "\n".join(chunks)
                 text_file = out_path / f"{sid}.txt"
@@ -2532,32 +2515,8 @@ def cmd_rename(args):
     if args.export:
         if not args.out:
             raise UserError("--export 需要 --out 指定导出目录。")
-        wb = WorkBuddy(Path(args.workbuddy_home), "*" if args.all_users else args.user_id)
-        try:
-            if args.ids:
-                sessions = select_by_ids(wb, args.ids)
-            else:
-                sessions = filter_session_rows(
-                    wb.all_sessions(include_deleted=args.include_deleted), args
-                )
-            if args.limit:
-                sessions = sessions[: args.limit]
-            if not sessions:
-                if args.json:
-                    emit_json({
-                        "out_dir": None, "count": 0, "items": [], "manifest": None,
-                        "shards": [], "skipped": 0, "warnings": list(WARNINGS),
-                    })
-                    return 0
-                raise UserError("没有匹配的任务。")
-        finally:
-            wb.close()
-        args._sessions = sessions
-        args.all = True
-        args.session = []
         return cmd_extract(args)
     args.proposals = args.import_file
-    args.dry_run = not args.apply
     return cmd_apply_titles(args)
 
 
@@ -2598,14 +2557,6 @@ def build_parser():
     sb.set_defaults(func=cmd_backup)
 
     sl = sub.add_parser("list", help="列出任务（支持多账号）")
-    sl.add_argument("--all-users", action="store_true")
-    sl.add_argument("--keyword", default=None, help="标题关键词")
-    sl.add_argument("--cwd", default=None, help="cwd 包含匹配")
-    sl.add_argument("--since", default=None, help="YYYY-MM-DD 之后活跃")
-    sl.add_argument("--area", choices=["all", "task", "group", "space"], default="all")
-    sl.add_argument("--include-deleted", action="store_true")
-    sl.add_argument("--limit", type=int, default=0)
-    sl.add_argument("--json", action="store_true")
     sl.set_defaults(func=cmd_list)
 
     se = sub.add_parser("extract", help="提取 user/assistant 正文（旧命令，等价 rename --export）")
@@ -2620,36 +2571,35 @@ def build_parser():
     sr = sub.add_parser("rename", help="两步式重命名：--export 导出/分片，--import 写回（默认干跑）")
     sr.add_argument("--export", action="store_true", help="导出完整任务历史与 LPT 分片")
     sr.add_argument("--import", dest="import_file", metavar="FILE", help="导入 titles.json")
-    sr.add_argument("--apply-flag", "--apply", dest="apply", action="store_true", help="真正写库")
     sr.add_argument("--out", help="--export 的输出目录")
     sr.add_argument("--shards", type=int, default=0, help="--export 时按字数切成 N 组")
     sr.add_argument("--ids", help="逗号分隔的任务 ID 前缀")
-    sr.add_argument("--all-users", action="store_true")
-    sr.add_argument("--keyword", default=None)
-    sr.add_argument("--cwd", default=None)
-    sr.add_argument("--since", default=None, help="YYYY-MM-DD 之后活跃")
-    sr.add_argument("--area", choices=["all", "task", "group", "space"], default="all")
-    sr.add_argument("--include-deleted", action="store_true")
-    sr.add_argument("--limit", type=int, default=0)
-    sr.add_argument("--backup-dir", default=None)
-    sr.add_argument("--min-title-len", type=int, default=20)
-    sr.add_argument("--max-title-len", type=int, default=30)
-    sr.add_argument("--no-require-prefix", dest="require_prefix", action="store_false")
-    sr.add_argument("--require-closed", action="store_true")
-    sr.add_argument("--json", action="store_true")
-    sr.set_defaults(func=cmd_rename, require_prefix=True, apply=False, dry_run=False)
+    sr.set_defaults(func=cmd_rename)
 
     st = sub.add_parser("apply-titles", help="写回标题（旧命令，默认干跑）")
     st.add_argument("--proposals", required=True)
-    st.add_argument("--backup-dir", default=None)
-    st.add_argument("--apply-flag", "--apply", dest="apply", action="store_true")
     st.add_argument("--dry-run", action="store_true")
-    st.add_argument("--min-title-len", type=int, default=20)
-    st.add_argument("--max-title-len", type=int, default=30)
-    st.add_argument("--no-require-prefix", dest="require_prefix", action="store_false")
-    st.add_argument("--require-closed", action="store_true", help="WorkBuddy 运行时拒绝写入并返回退出码 3")
-    st.add_argument("--json", action="store_true")
-    st.set_defaults(func=cmd_apply_titles, require_prefix=True, apply=False, dry_run=False)
+    st.set_defaults(func=cmd_apply_titles)
+
+    for parser in (sl, sr):
+        parser.add_argument("--all-users", action="store_true")
+        parser.add_argument("--keyword", default=None, help="标题关键词")
+        parser.add_argument("--cwd", default=None, help="cwd 包含匹配")
+        parser.add_argument("--since", default=None, help="YYYY-MM-DD 之后活跃")
+        parser.add_argument("--area", choices=["all", "task", "group", "space"], default="all")
+        parser.add_argument("--include-deleted", action="store_true")
+        parser.add_argument("--limit", type=int, default=0)
+
+    for parser in (sr, st):
+        parser.add_argument("--apply-flag", "--apply", dest="apply", action="store_true", help="真正写库")
+        parser.add_argument("--backup-dir", default=None)
+        parser.add_argument("--min-title-len", type=int, default=20)
+        parser.add_argument("--max-title-len", type=int, default=30)
+        parser.add_argument("--no-require-prefix", dest="require_prefix", action="store_false")
+        parser.add_argument("--require-closed", action="store_true", help="WorkBuddy 运行时拒绝写入并返回退出码 3")
+
+    for parser in (sl, sr, st):
+        parser.add_argument("--json", action="store_true")
 
     mv = sub.add_parser("move", help="迁移任务")
     mv.add_argument("--session", "--task", dest="session", action="append", required=True, help="任务 ID、标题或关键词；可重复")
@@ -2671,7 +2621,7 @@ def build_parser():
     mv.add_argument("--no-running-check", dest="running_check", action="store_false", help="不检测 WorkBuddy 是否运行")
     mv.add_argument("--require-closed", action="store_true", help="WorkBuddy 运行时拒绝写入并返回退出码 3")
     mv.add_argument("--json", action="store_true")
-    mv.set_defaults(func=cmd_move, running_check=True, with_assets=True)
+    mv.set_defaults(func=cmd_move, with_assets=True)
 
     rb = sub.add_parser("rollback", help="按清单回滚")
     rb.add_argument("--manifest", action="append", default=[])
@@ -2681,7 +2631,7 @@ def build_parser():
     rb.add_argument("--force-hot", action="store_true",
                     help="WorkBuddy 运行时仍执行回滚（有数据损坏风险）")
     rb.add_argument("--json", action="store_true")
-    rb.set_defaults(func=cmd_rollback, running_check=False, no_artifacts=False)
+    rb.set_defaults(func=cmd_rollback)
 
     return p
 
@@ -2706,8 +2656,6 @@ def main(argv=None):
         args.mode = "space"
     try:
         return args.func(args)
-    except SystemExit:
-        raise
     except UserError as exc:
         die(str(exc), 2)
     except KeyboardInterrupt:

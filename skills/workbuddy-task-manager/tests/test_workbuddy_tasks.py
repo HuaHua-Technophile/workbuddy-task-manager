@@ -330,6 +330,14 @@ class TestJsonContract(CliTestCase):
         self.assertEqual(len(data["shards"]), 2)
         self.assertTrue(data["out_dir"])
 
+    def test_export_deduplicates_in_request_order(self):
+        for selection in (
+            ("rename", "--export", "--ids", f"{SID_2},11111111,{SID_2}"),
+            ("extract", "--task", SID_2, "--task", SID_1, "--task", SID_2),
+        ):
+            data = self.run_json(*selection, "--out", self.export_dir())
+            self.assertEqual([r["session_id"] for r in data["items"]], [SID_2, SID_1])
+
     def test_export_empty_result_is_valid_json(self):
         data = self.run_json(
             "rename", "--export", "--keyword", "绝对不存在的关键词", "--out", self.export_dir())

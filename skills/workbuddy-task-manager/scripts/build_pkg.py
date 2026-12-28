@@ -15,7 +15,7 @@ import zipfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # skills/<name>/
 REPO = os.path.dirname(os.path.dirname(ROOT))                        # 仓库根
 NAME = "workbuddy-task-manager"
-VERSION_FALLBACK = "1.6.0"
+VERSION_FALLBACK = "1.6.1"
 SCRIPT = os.path.join(ROOT, "scripts", "workbuddy_tasks.py")
 
 
@@ -38,11 +38,11 @@ DIRS = ["scripts", "references", "examples"]
 SKIP_DIRS = {"__pycache__", ".git", "dist"}
 
 
-def collect():
+def collect(*, package=True):
     items = []
     for f in FILES:
         p = os.path.join(ROOT, f)
-        if not os.path.isfile(p):
+        if package and not os.path.isfile(p):
             p = os.path.join(REPO, f)
         if os.path.isfile(p):
             items.append((p, f))
@@ -58,12 +58,11 @@ def collect():
     return items
 
 
-def build(out_dir, prefix):
-    items = collect()
+def build(out_dir, prefix, items):
     path = os.path.join(out_dir, f'{NAME}-{"root" if not prefix else "dir"}-{VERSION}.zip')
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as z:
         for p, rel in items:
-            z.write(p, f"{prefix}{rel}" if prefix else rel)
+            z.write(p, f"{prefix}{rel}")
     print(f"{os.path.basename(path)}  {os.path.getsize(path) / 1024:.1f} KB  {len(items)} files")
     return path
 
@@ -73,8 +72,9 @@ def main():
     ap.add_argument("--out", default=os.path.join(REPO, "dist"))
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
-    build(args.out, "")
-    build(args.out, NAME + "/")
+    items = collect()
+    build(args.out, "", items)
+    build(args.out, NAME + "/", items)
     print(f"-> {args.out}")
 
 
